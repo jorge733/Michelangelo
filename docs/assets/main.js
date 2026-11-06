@@ -44,12 +44,46 @@
 
   // Aparición suave de secciones
   if ('IntersectionObserver' in window && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    const items = document.querySelectorAll('.section-head, .card, .pillar, .quote, .split-copy, .cta');
+    const items = document.querySelectorAll('.section-head, .card, .pillar, .quote, .cta, .septenios li, .steps > li');
     const io = new IntersectionObserver((entries) => {
       entries.forEach((entry) => {
         if (entry.isIntersecting) { entry.target.classList.add('is-visible'); io.unobserve(entry.target); }
       });
     }, { rootMargin: '0px 0px -60px 0px' });
     items.forEach((el) => { el.classList.add('reveal'); io.observe(el); });
+  }
+
+  // Noticias: búsqueda, filtro por año y "ver más"
+  const news = document.querySelector('[data-news]');
+  if (news) {
+    const PAGE = 12;
+    const cards = [...news.querySelectorAll('.news-card')];
+    const form = news.querySelector('.news-filters');
+    const search = news.querySelector('[data-news-search]');
+    const year = news.querySelector('[data-news-year]');
+    const count = news.querySelector('[data-news-count]');
+    const empty = news.querySelector('[data-news-empty]');
+    const more = news.querySelector('[data-news-more]');
+    let limit = PAGE;
+
+    const normalize = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
+    const texts = new Map(cards.map((c) => [c, normalize(c.dataset.text)]));
+
+    const render = () => {
+      const q = normalize(search.value.trim());
+      const matches = cards.filter((c) => (!year.value || c.dataset.year === year.value) && (!q || texts.get(c).includes(q)));
+      cards.forEach((c) => { c.hidden = true; });
+      matches.slice(0, limit).forEach((c) => { c.hidden = false; });
+      count.textContent = `${matches.length} ${matches.length === 1 ? 'noticia' : 'noticias'}`;
+      empty.hidden = matches.length > 0;
+      more.hidden = matches.length <= limit;
+    };
+
+    form.hidden = false;
+    form.addEventListener('submit', (e) => e.preventDefault());
+    search.addEventListener('input', () => { limit = PAGE; render(); });
+    year.addEventListener('change', () => { limit = PAGE; render(); });
+    more.addEventListener('click', () => { limit += PAGE; render(); });
+    render();
   }
 })();
