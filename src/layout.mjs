@@ -1,6 +1,12 @@
 // Plantilla común: <head>, menú, pie de página y componentes reutilizables.
-export const SITE = 'https://michelangelo.cl';
+
+// Dirección pública donde se publica este sitio (para canonical, Open Graph y sitemap).
+export const SITE = (process.env.SITE_URL ?? 'https://colegiomichelangelo.vercel.app').replace(/\/$/, '');
+// Modo demostración: aviso visible y noindex, para no confundirse con el sitio oficial. DEMO=0 lo desactiva.
+export const DEMO = process.env.DEMO !== '0';
+// Las fuentes de contenido usan las URL originales de WordPress; localize() las cambia por copias en /archivos/
 export const UP = 'https://michelangelo.cl/wp-content/uploads';
+const MEDIA_DIR = '/archivos';
 export const PHONE = '+56 2 2222 9397';
 export const PHONE_HREF = 'tel:+56222229397';
 export const EMAIL = 'contacto@michelangelo.cl';
@@ -86,36 +92,84 @@ const footer = `<footer class="site-footer">
       <nav class="footer-nav" aria-label="Pie de página">
         ${NAV.filter((e) => e.items).map((e) => `<div><p class="footer-title">${e.label}</p><ul>${e.items.map(([href, label]) => `<li><a href="${href}">${label}</a></li>`).join('')}</ul></div>`).join('\n        ')}
       </nav>
-      <p class="copyright">© <span id="year">${new Date().getFullYear()}</span> Fundación Michelangelo. Colegio Waldorf en Providencia, Santiago de Chile.</p>
+      <p class="copyright">${DEMO ? 'Sitio de demostración de un rediseño; no es el sitio oficial del colegio. ' : ''}Textos e imágenes © <span id="year">${new Date().getFullYear()}</span> Fundación Michelangelo. Colegio Waldorf en Providencia, Santiago de Chile.</p>
     </div>
   </footer>`;
 
-const SCHOOL_LD = {
+const schoolLd = () => ({
   '@context': 'https://schema.org',
   '@type': 'School',
   name: 'Colegio Michelangelo Pedagogía Waldorf',
   url: `${SITE}/`,
-  logo: `${UP}/2024/10/LOGO-MICHELANGELO-300x300.png`,
-  image: `${UP}/2024/11/frontis-michealngelo-e1730746760133.jpg`,
+  logo: absoluteMedia(`${UP}/2024/10/LOGO-MICHELANGELO-300x300.png`),
+  image: absoluteMedia(DEFAULT_IMAGE),
   telephone: '+56222229397',
   email: EMAIL,
   foundingDate: '2017',
   address: { '@type': 'PostalAddress', streetAddress: 'Eliodoro Yáñez 2740', addressLocality: 'Providencia', addressRegion: 'Región Metropolitana', addressCountry: 'CL' },
   sameAs: [INSTAGRAM, FACEBOOK],
+});
+
+/* ---------- Archivos locales ---------- */
+
+// Ruta del archivo local (sin dominio ni parámetros) para una URL de WordPress
+export const mediaPath = (url) => `${MEDIA_DIR}/${url.slice(UP.length + 1).split(/[?#]/)[0]}`;
+// Archivos convertidos al optimizar (p. ej. PNG fotográficos a JPG): ruta original → ruta final
+let mediaMap = {};
+export const setMediaMap = (map) => { mediaMap = map; };
+const finalPath = (p) => mediaMap[p] ?? p;
+// Todo lo que el sitio usa de /archivos/; scripts/fetch-media.mjs descarga lo que falte
+export const usedMedia = new Set();
+
+const UP_RE = /https?:\/\/(?:www\.)?michelangelo\.cl\/wp-content\/uploads\/[^"'\s,)<>\\]+/g;
+
+// De un srcset de WordPress se queda con una sola versión, la más cercana a 1024 px de ancho
+const pickFromSrcset = (srcset, fallback) => {
+  const options = srcset.split(',').map((s) => s.trim().split(/\s+/)).filter(([u, w]) => u && /^\d+w$/.test(w)).map(([u, w]) => [u, parseInt(w, 10)]);
+  if (!options.length) return fallback;
+  const big = options.filter(([, w]) => w >= 1024).sort((a, b) => a[1] - b[1]);
+  return (big[0] ?? options.sort((a, b) => b[1] - a[1])[0])[0];
 };
+
+export function localize(html) {
+  return html
+    .replace(/<img\b([^>]*?)\ssrc="([^"]+)"([^>]*?)\ssrcset="([^"]+)"(?:\s+sizes="[^"]*")?/g, (all, pre, src, mid, srcset) => {
+      const chosen = pickFromSrcset(srcset.replace(/&amp;/g, '&'), src);
+      const clean = `${pre} src="${chosen}"${mid}`.replace(/\s(width|height)="\d+"/g, '');
+      return `<img${clean}`;
+    })
+    .replace(UP_RE, (url) => {
+      const p = finalPath(decodeURI(mediaPath(url.replace(/&amp;/g, '&'))));
+      usedMedia.add(p);
+      return encodeURI(p);
+    })
+    // Búsquedas del WordPress (/?s=...) pasan al buscador de noticias
+    .replace(/href="\/\?s=([^"]*)"/g, (all, q) => `href="/comunidad/?q=${q.replace(/\+/g, '%20')}"`);
+}
 
 // Las rutas internas se escriben como "/ruta/" y aquí pasan a relativas,
 // para que el sitio funcione tanto en un dominio propio como en una subcarpeta de GitHub Pages.
-export const relativize = (html, path) => {
+const prefixFor = (path) => {
   const depth = path.split('/').filter(Boolean).length;
-  const prefix = depth ? '../'.repeat(depth) : './';
-  return html.replace(/(href|src)="\/(?!\/)/g, `$1="${prefix}`);
+  return depth ? '../'.repeat(depth) : './';
 };
+export const relativize = (html, path) => html.replace(/(href|src)="\/(?!\/)/g, `$1="${prefixFor(path)}`);
+
+// Para metadatos que exigen una URL absoluta (og:image, datos estructurados)
+const absoluteMedia = (url) => {
+  if (!url?.startsWith(UP)) return url;
+  const p = finalPath(decodeURI(mediaPath(url)));
+  usedMedia.add(p);
+  return `${SITE}${encodeURI(p)}`;
+};
+const DEFAULT_IMAGE = `${UP}/2024/11/frontis-michealngelo-e1730746760133-768x621.jpg`;
 
 export function page({ path, title, description, image, body, type = 'website', ld, home = false }) {
   const fullTitle = home ? title : `${title} · Colegio Michelangelo`;
-  const ogImage = image ?? `${UP}/2024/11/frontis-michealngelo-e1730746760133.jpg`;
-  const data = ld ? [SCHOOL_LD, ld] : [SCHOOL_LD];
+  const ogImage = absoluteMedia(image ?? DEFAULT_IMAGE);
+  if (ld?.image) ld.image = absoluteMedia(ld.image);
+  if (ld?.publisher?.logo?.url) ld.publisher.logo.url = absoluteMedia(ld.publisher.logo.url);
+  const data = ld ? [schoolLd(), ld] : [schoolLd()];
   const html = `<!doctype html>
 <html lang="es-CL">
 <head>
@@ -124,7 +178,7 @@ export function page({ path, title, description, image, body, type = 'website', 
   <title>${esc(fullTitle)}</title>
   <meta name="description" content="${esc(description)}">
   <link rel="canonical" href="${SITE}${path}">
-  <meta name="theme-color" content="#1C244B">
+  <meta name="theme-color" content="#1C244B">${DEMO ? '\n  <meta name="robots" content="noindex, nofollow">' : ''}
   <meta property="og:locale" content="es_CL">
   <meta property="og:type" content="${type}">
   <meta property="og:site_name" content="Colegio Michelangelo">
@@ -143,6 +197,7 @@ export function page({ path, title, description, image, body, type = 'website', 
 </head>
 <body>
   <a class="skip-link" href="#contenido">Saltar al contenido</a>
+  ${DEMO ? '<p class="demo-bar"><span class="container"><strong>Sitio de demostración.</strong> Propuesta de rediseño; no es el sitio oficial del Colegio Michelangelo.</span></p>' : ''}
   ${header(path)}
   <main id="contenido">
 ${body}
@@ -152,7 +207,7 @@ ${body}
 </body>
 </html>
 `;
-  return relativize(html, path);
+  return relativize(localize(html), path);
 }
 
 // Página de reemplazo para una URL antigua
@@ -163,7 +218,7 @@ export function redirect(path, to, label) {
   <meta charset="utf-8">
   <title>${esc(label)} · Colegio Michelangelo</title>
   <link rel="canonical" href="${SITE}${to}">
-  <meta http-equiv="refresh" content="0; url=${to}">
+  <meta http-equiv="refresh" content="0; url=${prefixFor(path)}${to.slice(1)}">
   <meta name="robots" content="noindex">
 </head>
 <body><p>Esta página se trasladó a <a href="${to}">${esc(label)}</a>.</p></body>
@@ -189,9 +244,10 @@ export const pageHero = ({ trail, eyebrow, title, lead, image, alt = '', actions
       </div>
     </section>`;
 
-export const admissionCta = (title = 'Ven a conocernos', text = 'El proceso de Admisión 2027 está abierto. Escríbenos y resolvemos tus dudas sobre el proceso y los cupos de cada curso.') => `    <section class="section" aria-labelledby="cta-title">
-      <div class="container cta">
-        <div>
+export const admissionCta = (title = 'Ven a conocernos', text = 'El proceso de Admisión 2027 está abierto. Escríbenos y resolvemos tus dudas sobre el proceso y los cupos de cada curso.', { poster = false } = {}) => `    <section class="section" aria-labelledby="cta-title">
+      <div class="container cta${poster ? ' cta-poster' : ''}">
+        ${poster ? `<img src="${UP}/2026/10/Admision_2027-1024x1024.jpeg" alt="Afiche: Proceso Admisión 2027 abierto" loading="lazy">
+        ` : ''}<div>
           <p class="eyebrow">Admisión 2027</p>
           <h2 id="cta-title">${title}</h2>
           <p>${text}</p>

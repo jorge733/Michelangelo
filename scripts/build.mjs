@@ -1,13 +1,15 @@
 // Genera el sitio estático en docs/ (sin dependencias). Uso: npm run build
-import { cpSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { SITE, UP, esc, page, redirect, crumbs, formatDate, newsCard } from '../src/layout.mjs';
+import { SITE, UP, DEMO, esc, page, redirect, crumbs, formatDate, newsCard, setMediaMap, usedMedia } from '../src/layout.mjs';
 import { buildPages } from '../src/pages.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(ROOT, 'docs');
 const posts = JSON.parse(readFileSync(join(ROOT, 'src/data/posts.json'), 'utf8'));
+const MEDIA_MAP = join(ROOT, 'src/data/media-map.json');
+if (existsSync(MEDIA_MAP)) setMediaMap(JSON.parse(readFileSync(MEDIA_MAP, 'utf8')));
 
 // URLs antiguas que ahora viven en otra página
 const REDIRECTS = [
@@ -30,7 +32,7 @@ function postPage(post, i) {
     path: `/${post.slug}/`,
     title: post.title,
     description: post.excerpt || post.title,
-    image: post.image ?? undefined,
+    image: post.thumb ?? post.image ?? undefined,
     type: 'article',
     ld: {
       '@context': 'https://schema.org',
@@ -38,7 +40,7 @@ function postPage(post, i) {
       headline: post.title,
       datePublished: post.date,
       dateModified: post.modified,
-      image: post.image ?? undefined,
+      image: post.thumb ?? post.image ?? undefined,
       publisher: { '@type': 'Organization', name: 'Fundación Michelangelo', logo: { '@type': 'ImageObject', url: `${UP}/2024/10/LOGO-MICHELANGELO-300x300.png` } },
     },
     body: `    <article class="post">
@@ -72,8 +74,9 @@ function postPage(post, i) {
   });
 }
 
-rmSync(OUT, { recursive: true, force: true });
+// docs/archivos/ guarda las imágenes y videos descargados (npm run media): no se borra
 mkdirSync(OUT, { recursive: true });
+for (const entry of readdirSync(OUT)) if (entry !== 'archivos') rmSync(join(OUT, entry), { recursive: true, force: true });
 cpSync(join(ROOT, 'src/assets'), join(OUT, 'assets'), { recursive: true });
 writeFileSync(join(OUT, '.nojekyll'), '');
 
@@ -88,5 +91,14 @@ writeFileSync(join(OUT, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>
 ${urls.map(([u, m]) => `  <url><loc>${SITE}${encodeURI(u)}</loc>${m ? `<lastmod>${m}</lastmod>` : ''}</url>`).join('\n')}
 </urlset>
 `);
+
+// En modo demostración el sitio no debe aparecer en buscadores
+writeFileSync(join(OUT, 'robots.txt'), DEMO ? 'User-agent: *\nDisallow: /\n' : `User-agent: *\nAllow: /\nSitemap: ${SITE}/sitemap.xml\n`);
+
+// Lista de archivos que usa el sitio, para scripts/fetch-media.mjs
+const used = [...usedMedia].sort();
+writeFileSync(join(ROOT, 'src/data/media-used.json'), `${JSON.stringify(used, null, 1)}\n`);
+const missing = used.filter((p) => !existsSync(join(OUT, decodeURI(p))));
+if (missing.length) console.warn(`Faltan ${missing.length} archivos en docs/archivos/: ejecuta npm run media`);
 
 console.log(`${pages.length} páginas, ${posts.length} noticias y ${REDIRECTS.length} redirecciones en docs/`);

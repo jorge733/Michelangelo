@@ -71,9 +71,11 @@ export function buildPages(posts) {
 
     <section class="section" aria-labelledby="nosotros-title">
       <div class="container split">
-        <div class="split-media collage">
-          <img src="${UP}/2024/10/1C9A4050-scaled-e1730810450934-1024x829.jpg" alt="Sala de música con instrumentos y atriles de madera" width="1024" height="829" loading="lazy">
-          <img src="${UP}/2024/10/pizarrones-MA-e1729198466614-1024x886.jpg" alt="Pizarrones dibujados a tiza por los profesores, característicos de la Pedagogía Waldorf" width="1024" height="886" loading="lazy">
+        <div class="split-media collage collage-4">
+          <img src="${UP}/2024/10/1C9A4050-scaled-e1730810450934-1024x829.jpg" alt="Sala de música con instrumentos y atriles de madera" loading="lazy">
+          <img src="${UP}/2024/10/Sin-titulo-1024-x-1024-px-2.png" alt="Mano de un niño tocando las teclas de un piano" loading="lazy">
+          <img src="${UP}/2024/11/Sin-titulo-1024-x-1024-px-1.png" alt="Alumnos pintando con acuarela en la sala de clases" loading="lazy">
+          <img src="${UP}/2024/10/pizarrones-MA-e1729198466614-1024x886.jpg" alt="Pizarrones dibujados a tiza por los profesores, característicos de la Pedagogía Waldorf" loading="lazy">
         </div>
         <div class="split-copy">
           <p class="eyebrow">Sobre nosotros</p>
@@ -202,7 +204,7 @@ export function buildPages(posts) {
       </div>
     </section>
 
-${admissionCta()}`,
+${admissionCta(undefined, undefined, { poster: true })}`,
     },
 
     /* ---------- Somos ---------- */
@@ -346,6 +348,7 @@ ${admissionCta()}`,
           <p>La Pedagogía Waldorf promueve el desarrollo equilibrado de la inteligencia y la creatividad, evitando la sobreestimulación intelectual prematura que puede dañar el desarrollo emocional y cognitivo. La neurociencia moderna ha validado muchos de los principios que la metodología Waldorf ha puesto en práctica por más de un siglo.</p>
           <p>La Pedagogía Waldorf es desarrollada por docentes en un continuo proceso de autoeducación y formación, que consideran a la libertad, entendida en un sentido profundo, como el mayor valor a ser alcanzado por el ser humano. Busca permitir el desarrollo de seres humanos libres, creativos y críticos, que puedan contribuir a la evolución de nuestra tierra y el universo, partiendo desde un profundo entendimiento de la interrelación entre el ser humano con el ambiente que habita.</p>
         </div>
+        <figure class="wide-figure"><img src="${UP}/2024/11/IMG_20240303_211110-scaled.jpg" alt="Dos pizarrones dibujados a tiza con figuras geométricas de colores sobre un cielo estrellado" loading="lazy"></figure>
         <ul class="stats stats-spaced">
           <li><strong>+60</strong> países aplican la Pedagogía Waldorf</li>
           <li><strong>+1.000</strong> escuelas reconocidas oficialmente en el mundo</li>
@@ -695,6 +698,7 @@ ${admissionCta('¿Tienes dudas?', `Contáctanos en ${ADMISSIONS} y te orientamos
             <li>Lunes a viernes, de 8:30 a 15:00 hrs</li>
           </ul>
           <p class="callout"><strong>Importante:</strong> para concretar la matrícula, el apoderado económico debe encontrarse al día en el pago de la colegiatura.</p>
+          <p><strong>¡Recuerda que debes agendar tu cita!</strong></p>
           <a class="btn btn-primary" href="https://calendly.com/contacto-michelangelo/30min" target="_blank" rel="noopener">Agenda tu cita</a>
         </div>
         <div class="split-copy">
@@ -765,7 +769,7 @@ ${admissionCta('¿Tienes dudas?', `Contáctanos en ${ADMISSIONS} y te orientamos
           </div>
         </article>
         <article class="press-item">
-          <div class="press-media press-audio"><iframe src="https://www.adnradio.cl/embed/audio/538/adn_tunuevoadn_bloq_20250613_173000_180000/" title="Entrevista a Rafael Basualto en Tu nuevo ADN, ADN Radio" loading="lazy"></iframe></div>
+          <div class="press-media press-audio"><img src="${UP}/2025/06/RAFA-ADN-e1751320609563-768x738.jpg" alt="Rafael Basualto en el estudio de ADN Radio" loading="lazy"><iframe src="https://www.adnradio.cl/embed/audio/538/adn_tunuevoadn_bloq_20250613_173000_180000/" title="Entrevista a Rafael Basualto en Tu nuevo ADN, ADN Radio" loading="lazy"></iframe></div>
           <div>
             <p class="eyebrow">ADN Radio</p>
             <h2>Tu nuevo ADN</h2>

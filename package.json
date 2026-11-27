@@ -4,6 +4,8 @@
   "type": "module",
   "scripts": {
     "fetch": "node scripts/fetch-posts.mjs",
+    "media": "node scripts/fetch-media.mjs",
+    "optimize": "node scripts/optimize-media.mjs",
     "build": "node scripts/build.mjs",
     "check": "node scripts/check.mjs",
     "serve": "npx -y http-server@14.1.1 docs -p 5173 -c-1"

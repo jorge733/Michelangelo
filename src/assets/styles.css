@@ -193,6 +193,10 @@ p { margin: 0 0 1em; }
 .collage img { border-radius: var(--radius); object-fit: cover; width: 100%; box-shadow: var(--shadow); }
 .collage img:first-child { aspect-ratio: 3 / 4; }
 .collage img:last-child { aspect-ratio: 1; margin-bottom: 40px; }
+.collage-4 { grid-template-columns: 1fr 1fr; align-items: start; }
+.collage-4 img, .collage-4 img:first-child, .collage-4 img:last-child { aspect-ratio: 1; margin: 0; }
+.collage-4 img:nth-child(even) { transform: translateY(32px); }
+.collage-4 { padding-bottom: 32px; }
 @media (max-width: 860px) { .split { grid-template-columns: 1fr; } }
 
 /* Tarjetas de ciclos */
@@ -240,7 +244,10 @@ p { margin: 0 0 1em; }
 .contact-list a { display: block; padding: 16px 20px; background: var(--white); border-radius: var(--radius-sm); text-decoration: none; font-weight: 700; transition: transform .2s; overflow-wrap: anywhere; }
 .contact-list a:hover { transform: translateX(4px); }
 .contact-label { display: block; font-size: .75rem; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); font-weight: 700; }
-@media (max-width: 860px) { .cta { grid-template-columns: 1fr; } }
+.cta-poster { grid-template-columns: minmax(160px, 260px) 1.3fr 1fr; }
+.cta-poster > img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--radius); box-shadow: var(--shadow); }
+@media (max-width: 1060px) { .cta-poster { grid-template-columns: minmax(160px, 240px) 1fr; } .cta-poster .contact-list { grid-column: 1 / -1; } }
+@media (max-width: 860px) { .cta, .cta-poster { grid-template-columns: 1fr; } .cta-poster > img { max-width: 320px; } }
 
 /* Footer */
 .site-footer { background: var(--navy); color: #C9D3E4; padding: 56px 0 32px; font-size: .95rem; }

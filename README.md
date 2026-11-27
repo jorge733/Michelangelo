@@ -1,6 +1,8 @@
 # Colegio Michelangelo · Rediseño del sitio
 
-Propuesta de mejora de [michelangelo.cl](https://michelangelo.cl/) completo: las 18 páginas y las 95 noticias, como sitio estático (HTML, CSS y JS, sin librerías). Conserva el contenido, las fotos, los colores de la marca y las URL actuales. No reemplaza por sí solo al WordPress en producción.
+Demostración de un rediseño completo de michelangelo.cl: las 18 páginas y las 95 noticias, como sitio estático (HTML, CSS y JS, sin librerías). Está publicada en **https://colegiomichelangelo.vercel.app**.
+
+Es autónoma: todas las imágenes, videos y audios están en `docs/archivos/`, y ninguna página enlaza ni carga nada desde michelangelo.cl (solo quedan los correos de contacto @michelangelo.cl). Al ser una demo, cada página muestra el aviso «Sitio de demostración» y le pide a los buscadores que no la indexen.
 
 ## Ver y publicar
 
@@ -12,12 +14,22 @@ npm run build
 npm run serve
 ```
 
-El sitio queda en `docs/` y se ve en http://localhost:5173. Para publicarlo con GitHub Pages: *Settings → Pages → Deploy from a branch → `main` / `/docs`*.
+El sitio queda en `docs/` y se ve en http://localhost:5173. Vercel lo publica solo con cada push a `main`: `vercel.json` le indica que ejecute `npm run build` y sirva `docs/`.
 
-Otros comandos:
+Variables opcionales para `npm run build`:
 
-- `npm run fetch`: vuelve a descargar las noticias desde el WordPress actual y las limpia.
-- `npm run check`: busca enlaces internos rotos, imágenes sin `alt` y páginas sin título, descripción o `<h1>`. Con `npm run check -- --remote` también comprueba cada imagen en michelangelo.cl; son cientos de consultas al sitio real, así que conviene usarlo poco.
+- `SITE_URL`: dirección pública, usada en canonical, Open Graph y sitemap (por defecto `https://colegiomichelangelo.vercel.app`).
+- `DEMO=0`: quita el aviso de demostración y el `noindex`, para publicarlo como sitio oficial.
+
+Para actualizar el contenido desde el WordPress actual:
+
+1. `npm run fetch`: descarga y limpia las noticias.
+2. `npm run build`: genera el sitio y anota en `src/data/media-used.json` qué archivos usa.
+3. `npm run media`: descarga los archivos que falten (de a dos y con pausas, para no sobrecargar el servidor).
+4. `npm run optimize`: achica los videos de más de 20 MB (ffmpeg, 720p) y las fotos de más de 500 KB (Pillow, 1600 px, respetando la orientación EXIF). Los PNG sin transparencia pasan a JPG. Lo ya procesado no se vuelve a comprimir.
+5. `npm run build` otra vez y `npm run check`.
+
+`npm run check` verifica que no quede ninguna referencia a michelangelo.cl y que no haya enlaces ni archivos rotos, imágenes sin `alt`, ni páginas sin título, descripción o `<h1>`.
 
 ## Estructura
 
@@ -25,8 +37,9 @@ Otros comandos:
 - `src/layout.mjs`: plantilla común (head, menú, pie) y datos de contacto.
 - `src/assets/`: estilos y JavaScript.
 - `src/data/posts.json`: noticias ya limpias.
-- `scripts/`: descarga, generación y revisión.
-- `docs/`: sitio generado. No se edita a mano.
+- `src/data/media-used.json`, `media-map.json` y `media-optimized.json`: archivos que usa el sitio, los PNG convertidos a JPG y los ya optimizados.
+- `scripts/`: descarga, generación, optimización y revisión.
+- `docs/`: sitio generado. No se edita a mano, salvo `docs/archivos/`, que guarda las imágenes, videos y audios.
 
 ## Problemas encontrados y cómo se resolvieron
 
@@ -45,6 +58,8 @@ Otros comandos:
 | Noticias con marcado pesado de Elementor, carruseles que repiten fotos y título cortado («…enriquecer la exper») | Noticias limpias con galerías, fecha, navegación entre noticias y título completo |
 | Sin buscador de noticias | Búsqueda y filtro por año en Comunidad |
 | Admisión y Matrícula difíciles de seguir | Pasos numerados, fichas por nivel y tarjetas de fechas |
+| Foto de Historia enlazada a una carpeta equivocada (`2024/10` en vez de `2024/11`), por lo que no se ve | Enlazada a la ruta correcta |
+| Videos de hasta 130 MB y fotos de hasta 15 MB | Videos en 720p (el de Casa Abierta pasa de 130 MB a 5 MB) y fotos de 1600 px: los archivos bajan de 680 MB a 140 MB |
 | Imágenes sin texto alternativo | Todas con `alt`; en las noticias sin descripción se usa el título de la noticia |
 
 También incluye menú accesible por teclado, enlace «Saltar al contenido», foco visible, respeto a `prefers-reduced-motion` y diseño sin desplazamiento horizontal a 375 px.
@@ -61,6 +76,7 @@ También incluye menú accesible por teclado, enlace «Saltar al contenido», fo
 
 ## Notas técnicas
 
-- Las imágenes se cargan desde `michelangelo.cl/wp-content/uploads/`. Si se da de baja el WordPress, hay que copiarlas antes.
-- Las etiquetas `canonical` apuntan a michelangelo.cl, para que una copia en GitHub Pages no compita con el sitio real en buscadores.
+- Las imágenes se guardan con la misma estructura de carpetas que en WordPress (`archivos/AAAA/MM/nombre`), así que se puede rastrear el origen de cada una.
+- En modo demo, `robots.txt` y la etiqueta `noindex` evitan que esta copia compita en buscadores con el sitio real.
+- Siguen siendo externos los servicios que no son del sitio oficial: fichas en Google Drive, citas en Calendly, videos en YouTube, podcast en Spotify, radio ADN, mapa de Google y redes sociales.
 - Sin un servidor no hay formularios: el contacto es por correo y teléfono, y las citas de matrícula siguen en Calendly.

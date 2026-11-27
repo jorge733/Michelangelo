@@ -79,6 +79,10 @@
       more.hidden = matches.length <= limit;
     };
 
+    // Permite enlazar una búsqueda: /comunidad/?q=texto
+    const initial = new URLSearchParams(location.search).get('q');
+    if (initial) search.value = initial;
+
     form.hidden = false;
     form.addEventListener('submit', (e) => e.preventDefault());
     search.addEventListener('input', () => { limit = PAGE; render(); });
